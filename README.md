@@ -30,19 +30,6 @@ python run_project.py
 6. Spike-count MAE, firing-rate RMSE, adaptation-ratio error 비교
 7. 원자료, 테스트 예측, HMM 상태, AdEx/HMM 적응 dynamics 저장
 
-결과는 `results/`에 저장됩니다. 이 1-neuron 검증 데이터에는 동일 전류의 반복
-sweep이 없으므로, 입력 전류를 conditioning하지 않는 HMM은 여러 전류 세기의
-발화열을 함께 학습합니다. 최종 보고서에서는 이를 제한점으로 밝히고, 후속
-실험에서는 같은 세포 유형의 여러 뉴런에서 좁은 전류 범위를 모으는 것이
-적절합니다.
-
-
-```bash
-python scripts/verify_hw3.py
-```
-
-PDF와 동일하게 spike 9개와 ISI
-`[2.67, 3.59, 5.67, 14.49, 36.42, 36.62, 36.61, 36.61] ms`가 출력됩니다.
 
 ## 고도화: 다중 뉴런 분석
 
