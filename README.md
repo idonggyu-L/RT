@@ -1,8 +1,5 @@
 # Neuronal Spike-Frequency Adaptation
 
-Allen Cell Types Database의 실제 Long Square 기록으로 EIF, AdEx, 3-state
-Poisson HMM을 비교하는 재현 가능한 텀프로젝트입니다. HW3 PDF의 EIF/AdEx
-설정과 발화 적응 분석을 바탕으로 구현했습니다.
 
 ## 환경
 
@@ -39,15 +36,6 @@ sweep이 없으므로, 입력 전류를 conditioning하지 않는 HMM은 여러 
 실험에서는 같은 세포 유형의 여러 뉴런에서 좁은 전류 범위를 모으는 것이
 적절합니다.
 
-### HW3 패키지 충돌 참고
-
-`neurodynex3==1.0.4`는 메타데이터에서 SciPy 1.12.0과 Matplotlib 3.8.3을
-고정하지만 AllenSDK 2.16.2는 SciPy `<1.11`을 요구합니다. 따라서 이 환경은
-AllenSDK 조건을 우선하며, `neurodynex3`는 의존성 고정 없이 별도로 설치했습니다.
-프로젝트 파이프라인의 EIF/AdEx 구현은 Brian2/Neurodynex 실행에 의존하지
-않습니다.
-
-HW3 호환성 확인은 다음 명령으로 재현할 수 있습니다.
 
 ```bash
 python scripts/verify_hw3.py
