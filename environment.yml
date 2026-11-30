@@ -1,0 +1,14 @@
+name: csn
+channels:
+  - defaults
+dependencies:
+  - python=3.10
+  - pip
+  - pip:
+      - allensdk==2.16.2
+      - hmmlearn==0.3.3
+      - matplotlib<3.8
+      - ipykernel
+      - brian2==2.5.4
+      - pypdf
+
