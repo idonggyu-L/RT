@@ -1,0 +1,179 @@
+{
+  "experiment": {
+    "seeds": [
+      14100,
+      14101,
+      14102,
+      14103
+    ],
+    "durations": [
+      30,
+      100,
+      300,
+      1000,
+      3000,
+      8000
+    ],
+    "onset": 300,
+    "post_steps": 400,
+    "early_steps": 50,
+    "exposure_steps": 4000,
+    "washout_steps": 2000,
+    "reexposure_steps": 1000,
+    "probe_steps": 200
+  },
+  "stream": {
+    "episode_steps": 1000,
+    "settle_steps": 100,
+    "reliability_forgetting": 0.995,
+    "arbitration_dt": 0.05,
+    "consolidation_rate": 0.001,
+    "failed_outcome_gate": 0.0,
+    "spe_tolerance_floor": 1.0,
+    "rpe_tolerance_floor": 0.05,
+    "pe_percentile": 97.5,
+    "memory_evidence_decay": 0.8,
+    "memory_novelty": 3.0,
+    "memory_novelty_tau": 30.0,
+    "memory_grace_steps": 300,
+    "memory_switch_margin": 5.0,
+    "memory_max_slots": 8,
+    "memory_noise_floor": 0.1,
+    "memory_noise_tau": 200.0,
+    "memory_new_slot_noise": 3.0,
+    "memory_slot_forgetting": 0.9995
+  },
+  "tasks": [
+    {
+      "key": "point_mass_track",
+      "domain": "point_mass",
+      "task": "easy",
+      "state_scale": [
+        0.3,
+        0.3,
+        1,
+        1
+      ],
+      "error_scale": [
+        4e-05,
+        4e-05,
+        0.0015,
+        0.0015
+      ],
+      "wind_body": "pointmass",
+      "wind_force": 0.05,
+      "damping_add": [
+        1.5,
+        1.5
+      ],
+      "frictionloss_add": [
+        0.0,
+        0.0
+      ],
+      "mass_scale": 6.0,
+      "gain_scale": 0.4,
+      "excitation": 0.0,
+      "target_amplitude": 0.04,
+      "target_period_steps": 500,
+      "tracking_gains": [
+        16.0,
+        8.0
+      ],
+      "reward_sigma": 0.01
+    },
+    {
+      "key": "reacher_track",
+      "domain": "reacher",
+      "task": "easy",
+      "state_scale": [
+        3.2,
+        3.2,
+        5,
+        5
+      ],
+      "error_scale": [
+        0.0005,
+        0.0005,
+        0.02,
+        0.02
+      ],
+      "wind_body": "finger",
+      "wind_force": 0.015,
+      "damping_add": [
+        0.01,
+        0.01
+      ],
+      "frictionloss_add": [
+        0.0,
+        0.0
+      ],
+      "mass_scale": 4.0,
+      "gain_scale": 0.5,
+      "excitation": 0.0,
+      "target_amplitude": 0.05,
+      "target_period_steps": 150,
+      "tracking_gains": [
+        16.0,
+        8.0
+      ],
+      "reward_sigma": 0.02
+    }
+  ],
+  "families": [
+    "wind",
+    "friction",
+    "mass",
+    "gain"
+  ],
+  "conditions": [
+    {
+      "name": "Frozen",
+      "fast": false,
+      "slow": false,
+      "sfa": true,
+      "consolidation": true,
+      "memory": false
+    },
+    {
+      "name": "Fast (AdEx)",
+      "fast": true,
+      "slow": false,
+      "sfa": true,
+      "consolidation": true,
+      "memory": false
+    },
+    {
+      "name": "Fast w/o SFA",
+      "fast": true,
+      "slow": false,
+      "sfa": false,
+      "consolidation": true,
+      "memory": false
+    },
+    {
+      "name": "Slow (Arbitration)",
+      "fast": false,
+      "slow": true,
+      "sfa": true,
+      "consolidation": true,
+      "memory": false
+    },
+    {
+      "name": "Slow w/o consolidation",
+      "fast": false,
+      "slow": true,
+      "sfa": true,
+      "consolidation": false,
+      "memory": false
+    },
+    {
+      "name": "Fast+Slow",
+      "fast": true,
+      "slow": true,
+      "sfa": true,
+      "consolidation": true,
+      "memory": false
+    }
+  ],
+  "wall_time_s": 317.1094412081875
+}

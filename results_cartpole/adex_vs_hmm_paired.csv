@@ -1,0 +1,12 @@
+metric,regime,n_pairs,mean_difference,ci_low,ci_high,probability_positive,positive_means
+detection_success,long_heavy,64,0.03125,0.0,0.078125,0.8735,AdEx-gated HMM is higher/better
+detection_steps,long_heavy,59,4.101694915254237,2.202966101694915,6.271186440677966,1.0,AdEx-gated HMM is lower/better
+angle_RMSE_deg,long_heavy,64,-0.010724669995230331,-0.04116129532462696,0.005786964136047868,0.3135,AdEx-gated HMM is lower/better
+detection_success,short_light,64,0.0,0.0,0.0,0.0,AdEx-gated HMM is higher/better
+detection_steps,short_light,64,-0.234375,-0.547265625,0.046875,0.057,AdEx-gated HMM is lower/better
+angle_RMSE_deg,short_light,64,-0.005399852103702006,-0.01954754292697106,0.007812725333763197,0.218,AdEx-gated HMM is lower/better
+detection_success,reversed_actuator,64,0.0,0.0,0.0,0.0,AdEx-gated HMM is higher/better
+detection_steps,reversed_actuator,64,0.125,-0.04726562499999998,0.34375,0.887,AdEx-gated HMM is lower/better
+angle_RMSE_deg,reversed_actuator,64,0.01729451560662777,0.0005594444918191327,0.04616590980398523,0.987,AdEx-gated HMM is lower/better
+overall_regime_accuracy,all,64,0.00892578125000001,0.004296875000000009,0.014101562500000006,1.0,AdEx-gated HMM is higher/better
+stationary_false_classification_rate,all,64,-0.00028125000000000003,-0.0012507812500000002,0.0009062499999999997,0.2755,AdEx-gated HMM is lower/better

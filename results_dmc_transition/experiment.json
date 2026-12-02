@@ -1,0 +1,120 @@
+{
+  "config": {
+    "horizon_steps": 1000,
+    "switch_steps": [
+      250,
+      500,
+      750
+    ],
+    "external_force_std_n": 0.35,
+    "switch_force_n": 6.0,
+    "hmm_stay_probability": 0.9975,
+    "transition_noise_scale": [
+      3e-05,
+      0.005,
+      3e-05,
+      0.008
+    ],
+    "posterior_detection_threshold": 0.8,
+    "posterior_detection_hold_steps": 3,
+    "adex_tau_v_steps": 2.0,
+    "adex_tau_w_steps": 60.0,
+    "adex_drive": 1.0,
+    "adex_threshold": 1.0,
+    "adex_delta": 0.25,
+    "adex_reset": 0.0,
+    "adex_spike_increment": 2.0,
+    "adex_event_stay_probability": 0.8,
+    "adex_event_duration_steps": 4,
+    "failure_angle_deg": 12.0,
+    "failure_position_m": 1.75,
+    "evaluation_window_steps": 125
+  },
+  "experiment": {
+    "episodes": 64,
+    "training_seed": 7100,
+    "validation_seed": 8100,
+    "evaluation_seed": 9100,
+    "training_horizon_steps": 400,
+    "cem_iterations": 20,
+    "cem_population": 48,
+    "cem_elite_fraction": 0.15,
+    "cem_rollouts_per_candidate": 4
+  },
+  "regimes": [
+    {
+      "name": "nominal",
+      "cart_mass": 1.0,
+      "pole_mass": 0.1,
+      "pole_length": 1.0,
+      "actuator_gear": 10.0
+    },
+    {
+      "name": "long_heavy",
+      "cart_mass": 1.8,
+      "pole_mass": 0.22,
+      "pole_length": 1.8,
+      "actuator_gear": 6.5
+    },
+    {
+      "name": "short_light",
+      "cart_mass": 0.6,
+      "pole_mass": 0.06,
+      "pole_length": 0.5,
+      "actuator_gear": 10.0
+    },
+    {
+      "name": "reversed_actuator",
+      "cart_mass": 1.0,
+      "pole_mass": 0.1,
+      "pole_length": 1.0,
+      "actuator_gear": -8.0
+    }
+  ],
+  "policies": {
+    "expert_0": [
+      -2.385493363815958,
+      -2.6945069651918594,
+      -10.723154166538334,
+      -3.7072299302421445
+    ],
+    "expert_1": [
+      -1.7437236453028064,
+      -2.6841538971741596,
+      -18.322046040463448,
+      -7.708342709265276
+    ],
+    "expert_2": [
+      -3.3029909416296395,
+      -3.1640942703373556,
+      -10.773201213121926,
+      -2.134058707999517
+    ],
+    "expert_3": [
+      2.2594779201647057,
+      2.8416261997280596,
+      11.516962437374673,
+      4.004854694529908
+    ],
+    "domain_randomized": [
+      -1.9386471033109953,
+      -2.608355149285026,
+      -14.354803206180867,
+      -4.968073122919866
+    ],
+    "all_regime": [
+      -0.5659007748372765,
+      -0.916148344869721,
+      -6.352241002151197,
+      -1.8695040396868035
+    ]
+  },
+  "dmc_domain": "cartpole",
+  "dmc_task": "balance",
+  "mujoco_timestep_s": 0.01,
+  "official_dmc_xml": true,
+  "official_dense_reward": true,
+  "causal_filtering": true,
+  "dm_control_version": "1.0.50",
+  "mujoco_version": "3.17.0"
+}

@@ -1,0 +1,122 @@
+{
+  "cartpole_config": {
+    "dt_s": 0.02,
+    "gravity": 9.8,
+    "force_magnitude_n": 10.0,
+    "horizon_steps": 800,
+    "switch_steps": [
+      200,
+      400,
+      600
+    ],
+    "episodes": 64,
+    "random_seed": 2026,
+    "hmm_stay_probability": 0.995,
+    "posterior_detection_threshold": 0.8,
+    "posterior_detection_hold_steps": 3,
+    "transition_noise_scale": [
+      0.001,
+      0.012,
+      0.001,
+      0.02
+    ],
+    "adex_tau_v_steps": 0.8,
+    "adex_tau_w_steps": 60.0,
+    "adex_drive": 1.0,
+    "adex_subthreshold_coupling": 0.0,
+    "adex_spike_increment": 2.0,
+    "adex_threshold": 0.35,
+    "adex_delta": 0.25,
+    "adex_reset": 0.0,
+    "adex_event_stay_probability": 0.8,
+    "adex_event_duration_steps": 4,
+    "external_force_std_n": 0.35,
+    "switch_impulse_n": 3.0,
+    "angle_failure_deg": 12.0,
+    "position_failure_m": 2.4,
+    "recovery_angle_deg": 0.5,
+    "recovery_hold_steps": 15,
+    "evaluation_window_steps": 100
+  },
+  "experiment_config": {
+    "episodes": 64,
+    "evaluation_seed": 6200,
+    "training_seed": 4100,
+    "training_horizon_steps": 350,
+    "cem_iterations": 28,
+    "cem_population": 80,
+    "cem_elite_fraction": 0.15,
+    "cem_rollouts_per_candidate": 6,
+    "switch_window_steps": 100
+  },
+  "regimes": [
+    {
+      "name": "nominal",
+      "cart_mass": 1.0,
+      "pole_mass": 0.1,
+      "half_length": 0.5,
+      "actuator_gain": 1.0
+    },
+    {
+      "name": "long_heavy",
+      "cart_mass": 1.8,
+      "pole_mass": 0.22,
+      "half_length": 0.9,
+      "actuator_gain": 0.65
+    },
+    {
+      "name": "short_light",
+      "cart_mass": 0.6,
+      "pole_mass": 0.06,
+      "half_length": 0.24,
+      "actuator_gain": 1.0
+    },
+    {
+      "name": "reversed_actuator",
+      "cart_mass": 1.0,
+      "pole_mass": 0.1,
+      "half_length": 0.5,
+      "actuator_gain": -0.8
+    }
+  ],
+  "policies": {
+    "expert_0": [
+      -1.834206562789396,
+      -2.768608882401285,
+      -21.61031207051892,
+      -3.331297487209344
+    ],
+    "expert_1": [
+      -1.7863327977952927,
+      -2.9362607382569323,
+      -28.66195213970198,
+      -7.250523093626121
+    ],
+    "expert_2": [
+      -1.6509885787971326,
+      -2.481808474723771,
+      -16.413901848429326,
+      -1.4522103369808308
+    ],
+    "expert_3": [
+      2.217927889580198,
+      3.437170182988747,
+      25.43352321763804,
+      4.233637823014077
+    ],
+    "domain_randomized": [
+      -1.406315721918052,
+      -1.7234882680867003,
+      -20.758994683307833,
+      -2.9877025044956107
+    ],
+    "all_regime": [
+      -0.7310559931368363,
+      -0.5317716555238791,
+      -14.953368167468671,
+      -1.5395665766038613
+    ]
+  },
+  "training_evaluation_seeds_disjoint": true,
+  "causal_filtering": true
+}

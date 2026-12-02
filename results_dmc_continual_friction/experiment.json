@@ -1,0 +1,85 @@
+{
+  "config": {
+    "horizon_steps": 1000,
+    "switch_steps": [
+      200,
+      400,
+      650,
+      825
+    ],
+    "regime_sequence": [
+      0,
+      1,
+      2,
+      1,
+      0
+    ],
+    "episodes": 32,
+    "evaluation_seed": 12100,
+    "gate_validation_seed": 11100,
+    "gate_validation_episodes": 8,
+    "external_force_std_n": 0.1,
+    "transition_scale": [
+      4e-05,
+      0.006,
+      4e-05,
+      0.01
+    ],
+    "threshold_surprise": 2.0,
+    "failure_angle_deg": 12.0,
+    "failure_position_m": 1.75,
+    "replay_size": 40,
+    "adex_threshold": 1.0,
+    "adex_spike_increment": 4.0,
+    "adex_tau_adaptation_steps": 100.0,
+    "adex_recovery_duration_steps": 12,
+    "cusum_reference_value": 0.3,
+    "cusum_threshold": 8.0,
+    "page_hinkley_delta": 0.05,
+    "page_hinkley_threshold": 6.0
+  },
+  "regimes": [
+    {
+      "name": "nominal",
+      "cart_mass": 1.0,
+      "pole_mass": 0.1,
+      "pole_length": 1.0,
+      "actuator_gear": 10.0,
+      "slider_frictionloss_n": 0.0,
+      "slider_damping_ns_m": 0.0005,
+      "hinge_damping_nms_rad": 2e-06
+    },
+    {
+      "name": "mild_friction",
+      "cart_mass": 1.0,
+      "pole_mass": 0.1,
+      "pole_length": 1.0,
+      "actuator_gear": 10.0,
+      "slider_frictionloss_n": 0.45,
+      "slider_damping_ns_m": 0.015,
+      "hinge_damping_nms_rad": 2e-06
+    },
+    {
+      "name": "high_friction",
+      "cart_mass": 1.0,
+      "pole_mass": 0.1,
+      "pole_length": 1.0,
+      "actuator_gear": 10.0,
+      "slider_frictionloss_n": 2.0,
+      "slider_damping_ns_m": 0.08,
+      "hinge_damping_nms_rad": 2e-06
+    }
+  ],
+  "controllers": [
+    "Frozen",
+    "Always-TTT",
+    "Threshold-TTT",
+    "CUSUM-TTT",
+    "Page-Hinkley-TTT",
+    "AdEx-TTT",
+    "Bayes-TTT",
+    "AdEx+Bayes-TTT"
+  ],
+  "expert_free": true,
+  "causal_updates": true
+}

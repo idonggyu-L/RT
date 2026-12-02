@@ -1,0 +1,115 @@
+{
+  "recurrence": {
+    "seeds": [
+      14100,
+      14101,
+      14102,
+      14103
+    ],
+    "onset": 300,
+    "exposure_steps": 3000,
+    "washout_steps": 2000,
+    "probe_steps": 1000,
+    "post_steps": 400,
+    "windows": [
+      [
+        0,
+        50
+      ],
+      [
+        50,
+        200
+      ],
+      [
+        200,
+        1000
+      ]
+    ]
+  },
+  "stream": {
+    "episode_steps": 1000,
+    "settle_steps": 100,
+    "reliability_forgetting": 0.995,
+    "arbitration_dt": 0.05,
+    "consolidation_rate": 0.001,
+    "failed_outcome_gate": 0.0,
+    "spe_tolerance_floor": 1.0,
+    "rpe_tolerance_floor": 0.05,
+    "pe_percentile": 97.5,
+    "memory_evidence_decay": 0.8,
+    "memory_novelty": 3.0,
+    "memory_novelty_tau": 30.0,
+    "memory_grace_steps": 300,
+    "memory_switch_margin": 5.0,
+    "memory_max_slots": 8,
+    "memory_noise_floor": 0.1,
+    "memory_noise_tau": 200.0,
+    "memory_new_slot_noise": 3.0,
+    "memory_slot_forgetting": 0.9995
+  },
+  "conditions": [
+    {
+      "name": "Frozen",
+      "fast": false,
+      "slow": false,
+      "sfa": true,
+      "consolidation": true,
+      "memory": false
+    },
+    {
+      "name": "Fast (AdEx)",
+      "fast": true,
+      "slow": false,
+      "sfa": true,
+      "consolidation": true,
+      "memory": false
+    },
+    {
+      "name": "Slow (Arbitration)",
+      "fast": false,
+      "slow": true,
+      "sfa": true,
+      "consolidation": true,
+      "memory": false
+    },
+    {
+      "name": "Slow+Memory",
+      "fast": false,
+      "slow": true,
+      "sfa": true,
+      "consolidation": true,
+      "memory": true
+    },
+    {
+      "name": "Slow+Memory w/o consolidation",
+      "fast": false,
+      "slow": true,
+      "sfa": true,
+      "consolidation": false,
+      "memory": true
+    },
+    {
+      "name": "Fast+Slow",
+      "fast": true,
+      "slow": true,
+      "sfa": true,
+      "consolidation": true,
+      "memory": false
+    },
+    {
+      "name": "Fast+Slow+Memory",
+      "fast": true,
+      "slow": true,
+      "sfa": true,
+      "consolidation": true,
+      "memory": true
+    }
+  ],
+  "novel_partner": {
+    "wind": "friction",
+    "friction": "mass",
+    "mass": "gain",
+    "gain": "wind"
+  },
+  "wall_time_s": 408.5611228328198
+}

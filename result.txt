@@ -177,3 +177,303 @@ HMM은 adaptation current와 같은 생물학적 변수를 직접 사용하지 �
 EIF보다 AdEx의 성능이 좋았다는 결과는 adaptation mechanism을 포함하는 것이 중요하다는 것을 보여주었다. HMM은 세 가지 발화 상태와 시간에 따른 상태 전이를 자동으로 학습했으며, 테스트 데이터에서 가장 낮은 예측 오차를 보였다. 또한 HMM이 추론한 발화 감소는 Allen adaptation feature와 유의한 상관관계를 보였다.
 
 결론적으로 신경생리 실험 데이터에 AI를 적용하면 단순한 spike 검출이나 분류를 넘어, 직접 관찰하기 어려운 뉴런의 내부 상태를 데이터 기반으로 추론하고 다음 발화를 예측할 수 있다. 다만 HMM의 우수한 예측 성능은 생물학적 메커니즘의 완전한 설명을 의미하지 않으므로, AdEx와 같은 설명 가능한 수학 모델과 함께 사용하는 것이 가장 적절하다.
+
+
+8. Transition 변화에 대한 Continual RL 확장 (2026-12-02 현재)
+
+8.1 확장 목적
+
+뉴런 발화에서 관찰한 빠른 AdEx adaptation과 느린 HMM/Bayesian state estimation의 아이디어를 continuous-control 환경의 transition 변화에 확장하였다. 최종적으로 검증하려는 가설은 다음과 같다.
+
+- 기존의 고정 정책은 질량, damping/friction, actuator gain, action polarity 및 delay와 같이 observation에 직접 나타나지 않는 transition kernel 변화에 즉시 대응하기 어렵다.
+- AdEx 기반 fast path는 연속적으로 누적되는 작은 transition prediction error에 빠르게 반응하여 짧은 TTT(test-time training) burst를 시작할 수 있다.
+- Bayesian arbitration 기반 slow path는 base model과 adapted model의 장기 reliability를 비교해 recovery control을 유지하거나 nominal policy로 복귀할 수 있다.
+- 두 시간 척도를 결합하면 always-on adaptation보다 적은 online update로 transition 변화에 대응할 가능성이 있다.
+
+여기서 목표는 transition 종류를 분류한 뒤 사전에 준비한 expert를 선택하는 것이 아니다. 최종 4-task 실험은 하나의 frozen base controller와 하나의 online residual adapter만 사용하며, regime label은 controller에 제공하지 않는다.
+
+
+8.2 Bayesian arbitration 원문 확인 및 구현
+
+원문 supplement인 1-s2.0-S0896627313011252-mmc1.pdf와 arbitration_ex.py를 비교하였다. 원문의 핵심 구조는 다음과 같다.
+
+1. State prediction error(SPE) 또는 reward prediction error(RPE)를 negative, zero, positive 세 범주로 양자화한다.
+2. 각 범주의 발생 횟수에 대해 Dirichlet posterior를 사용한다.
+
+   Dirichlet(1 + #PE0, 1 + #PE1, 1 + #PE2)
+
+3. 각 범주의 posterior mean과 variance로 다음 값을 계산한다.
+
+   chi_i = E(theta_i | D) / Var(theta_i | D)
+
+4. zero-error reliability는 다음과 같다.
+
+   reliability = chi_0 / (chi_0 + chi_1 + chi_2)
+
+5. reliability를 action weight로 즉시 사용하는 대신 두 전략 사이에서 probability mass가 이동한다.
+
+   dp_MB/dt = alpha(chi_MF)(1 - p_MB) - beta(chi_MB)p_MB
+
+6. 최종 value/action은 두 전략을 연속적으로 혼합한다.
+
+   Q(s,a) = p_MB Q_MB(s,a) + (1 - p_MB) Q_MF(s,a)
+
+기존 arbitration_ex.py는 Dirichlet mean/variance의 일부만 계산하고 reliability를 CSV로 저장했으며, p_MB probability-flow dynamics와 실제 action mixing은 없었다. 이에 src/neuron_adaptation/continual_arbitration.py에 다음 요소를 구현하였다.
+
+- DirichletReliabilityEstimator
+- 원문 alpha/beta transition-rate 계산
+- DynamicBayesianArbitrator의 p_MB probability flow
+- recovery-control용 base/adapted model reliability 비교
+- AdExTTTGate
+- AdEx fast path와 Bayesian slow path를 결합한 TwoTimescaleAdapter
+
+원문의 인쇄된 boundary value와 설명 사이에 방향 불일치가 있어, 원문 수치를 재현하는 paper mode와 nominal base로 복귀하도록 구성한 recovery-control mode를 구분하였다.
+
+
+8.3 최종 expert-free adaptation 구조
+
+최종 4-task 구조는 다음과 같다.
+
+- Base controller: nominal dynamics에서 동작하는 frozen controller
+- Nominal predictor: nominal MuJoCo model을 이용한 one-step transition prediction
+- Online residual model: 최근 transition으로 residual dynamics를 RLS 방식으로 업데이트
+- Recovery action: nominal local inverse dynamics와 학습된 residual을 이용해 base action을 보정
+- AdEx fast gate: adapted prediction error가 누적될 때 sparse update burst를 생성
+- Bayesian slow arbitration: base predictor와 adapted predictor의 reliability를 이용해 recovery-control weight를 장기적으로 조절
+
+각 step의 인과 순서는 다음과 같다.
+
+1. 이전 step까지 얻은 정보만으로 base action과 recovery action을 혼합한다.
+2. action을 실행하고 다음 상태 s_(t+1)을 관측한다.
+3. nominal/adapted transition prediction error를 계산한다.
+4. detector 또는 AdEx gate를 갱신한다.
+5. 변화가 감지되면 최근 transition buffer로 residual adapter를 업데이트한다.
+6. 해당 업데이트는 다음 action부터 적용한다.
+
+따라서 같은 step의 미래 관측값이나 실제 regime label을 action 선택에 사용하는 leakage는 없다.
+
+
+8.4 선행 CartPole HMM-RL 실험
+
+첫 번째 RL 확장에서는 transition regime별 expert와 HMM latent-mode inference를 사용하였다. 64개 holdout episode의 핵심 결과는 다음과 같다.
+
+- reversed actuator에서 Frozen RL, Domain-randomized RL 및 All-regime memoryless RL은 모두 100% 실패하였다.
+- Adaptive HMM-RL과 AdEx-HMM-RL은 reversed actuator에서 0% 실패하였다.
+- long-heavy transition의 평균 detection delay는 HMM-RL 33.8 step, AdEx-HMM-RL 31.9 step이었다.
+- impulse-only false-mode rate는 HMM-RL 0.73%, AdEx-HMM-RL 1.50%였다.
+
+이 결과는 상반된 action mapping에서 causal latent-mode inference가 stationary memoryless policy의 실패를 방지할 수 있음을 보여주었다. 그러나 후보 regime과 regime별 expert를 미리 알고 있다는 제약이 있으므로 zero-shot transition adaptation이라고 볼 수 없다. 이후 실험에서는 expert bank를 제거하고 failure-triggered TTT 구조로 변경하였다.
+
+상세 결과 위치:
+
+- results_transition_rl/SUMMARY.md
+- results_transition_rl/aggregate_metrics.csv
+- results_transition_rl/transition_rl_result.gif
+
+
+8.5 CartPole 실제 friction adaptation 실험
+
+DMC CartPole은 바닥과 접촉하지 않기 때문에 geom friction을 변경해도 rail dynamics가 변하지 않는다. 따라서 실제 rail friction 변화는 slider joint의 frictionloss와 damping을 변경하는 방식으로 구현하였다.
+
+32개 holdout seed에서 얻은 핵심 결과는 다음과 같다.
+
+- mild friction trigger rate: AdEx-TTT 100%, fixed-threshold TTT 0%
+- high friction detection delay: AdEx-TTT 72.8 step, Threshold-TTT 95.8 step
+- high friction update 수: AdEx-TTT 36.1, Threshold-TTT 37.4, CUSUM-TTT 68.2, Always-TTT 250.0
+- 모든 조건의 failure rate: 0%
+
+따라서 friction-only 실험은 failure prevention의 증거라기보다, 작은 transition 변화에서 AdEx가 고정 threshold보다 민감하게 반응하면서 always-on TTT보다 훨씬 적은 update를 사용한다는 구조 검증으로 해석해야 한다.
+
+상세 결과 위치:
+
+- results_dmc_continual_friction/SUMMARY.md
+- results_dmc_continual_friction/aggregate_metrics.csv
+- results_dmc_continual_friction/figures/friction_adaptation.png
+
+
+8.6 Four-task DMC benchmark 설정
+
+최종 benchmark는 다음 네 task를 사용하였다.
+
+1. cartpole/balance
+2. point_mass/easy
+3. reacher/easy
+4. reacher/hard
+
+각 episode는 750 control step이며 150 step마다 hidden transition이 다음 순서로 바뀐다.
+
+1. nominal
+2. mass x1.6, body inertia x1.6, dof damping x4.0, actuator gain x0.75
+3. nominal mass/damping, actuator gain x0.25
+4. actuator gain x-0.70, action delay 2 step
+5. nominal return
+
+주의: 이 4-task main benchmark의 첫 변화는 MuJoCo dof_damping 변화이며 geom friction 또는 CartPole slider frictionloss를 직접 변경한 것은 아니다. 실제 frictionloss 변화는 앞 절의 별도 CartPole friction benchmark에서 평가하였다.
+
+평가 설정은 다음과 같다.
+
+- Holdout seed: 14100--14111
+- Episode 수: task/controller당 12개
+- Controller 수: 8개
+- Hidden-shift 평가 구간: mass+damping, gain loss, reverse+delay의 세 구간
+- Success: DMC reward >= 0.80
+- Recognition: 변화 이후 첫 detector event까지의 지연
+- Recovery: 15-step rolling reward가 0.80 이상으로 복귀할 때까지의 step
+- Updates/shift: hidden-shift 한 구간당 residual-model TTT update 수
+
+PointMass가 목표 지점에 정지한 뒤에도 transition 변화가 관측 가능하도록 작은 sinusoidal excitation force를 사용하였다. 이 force는 실제 환경과 nominal predictor 모두에 동일하게 입력되므로 hidden transition 변화 자체는 아니다.
+
+
+8.7 비교 controller
+
+- Frozen: online adaptation 없음
+- Always-TTT: 매 step residual adapter 업데이트
+- Threshold-TTT: prediction error가 고정 threshold를 넘을 때 update burst
+- CUSUM-TTT: cumulative-sum change detector 기반 update burst
+- Page-Hinkley-TTT: Page-Hinkley detector 기반 update burst
+- AdEx-TTT: AdEx fast gate 기반 sparse update
+- Bayes-TTT: Bayesian reliability arbitration만 사용
+- AdEx+Bayes-TTT: AdEx fast path와 Bayesian slow path 결합
+
+모든 adaptive controller는 같은 residual model, replay 크기 및 recovery action 계산을 사용하며 change detection/scheduling 방식만 다르다.
+
+
+8.8 Four-task DMC 결과
+
+아래 Performance는 세 hidden-shift 구간의 평균 DMC reward다. Recognition 평균은 실제 detector event가 발생한 변화에 대해서만 계산하였다. Frozen과 Always-TTT에는 detector가 없으므로 Detection과 Recognition을 표시하지 않았다.
+
+8.8.1 CartPole Balance
+
+Controller              Performance  Success  Detection  Recognition step  Recognition s  Recovery step  Updates/shift  Adapted SPE
+Frozen                  0.821        75.9%    -          -                 -              50.0           0.0            2.604
+Always-TTT              0.960        85.1%    -          -                 -              27.8           150.0          1.421
+Threshold-TTT           0.981        98.6%    33.3%      28.7              0.287          4.2            50.8           0.556
+CUSUM-TTT               0.969        96.9%    33.3%      29.1              0.291          16.7           51.5           0.705
+Page-Hinkley-TTT        0.861        79.4%    33.3%      25.7              0.257          42.2           40.2           0.844
+AdEx-TTT                0.848        80.0%    33.3%      23.6              0.236          44.6           17.9           1.727
+Bayes-TTT               0.849        80.2%    0.0%       -                 -              50.0           150.0          0.352
+AdEx+Bayes-TTT          0.880        84.7%    33.3%      23.6              0.236          50.0           17.3           1.130
+
+CartPole에서는 Threshold-TTT가 성능과 recovery에서 가장 좋았다. AdEx-TTT 및 AdEx+Bayes-TTT는 detector 계열 중 가장 빠른 23.6 step에 반응했고, update 수는 약 17--18회로 Threshold/CUSUM의 약 3분의 1이었다.
+
+8.8.2 PointMass Easy
+
+Controller              Performance  Success  Detection  Recognition step  Recognition s  Recovery step  Updates/shift  Adapted SPE
+Frozen                  0.889        85.8%    -          -                 -              28.9           0.0            1.452
+Always-TTT              0.654        64.7%    -          -                 -              60.7           150.0          0.985
+Threshold-TTT           0.832        82.9%    91.7%      30.3              0.607          40.3           59.5           1.213
+CUSUM-TTT               0.725        74.2%    100.0%     5.9               0.119          56.7           145.8          0.991
+Page-Hinkley-TTT        0.782        78.4%    97.2%      10.7              0.215          38.4           71.8           1.168
+AdEx-TTT                0.883        86.5%    100.0%     57.2              1.144          36.2           36.7           1.321
+Bayes-TTT               0.726        69.7%    33.3%      118.9             2.378          40.6           150.0          0.953
+AdEx+Bayes-TTT          0.736        71.4%    100.0%     39.4              0.789          58.0           38.0           1.591
+
+PointMass에서는 AdEx-TTT가 100% detection, 86.5% success 및 구간당 36.7회 update를 기록하였다. CUSUM이 가장 빠르게 감지했지만 145.8회의 update를 사용했으며 성능은 더 낮았다. Frozen 자체가 강한 task이므로 단순 adaptation 여부보다 nominal degradation과 update efficiency를 함께 봐야 한다.
+
+8.8.3 Reacher Easy
+
+Controller              Performance  Success  Detection  Recognition step  Recognition s  Recovery step  Updates/shift  Adapted SPE
+Frozen                  0.692        69.2%    -          -                 -              58.8           0.0            17.032
+Always-TTT              0.721        72.1%    -          -                 -              52.1           150.0          13.937
+Threshold-TTT           0.744        74.4%    52.8%      10.4              0.208          51.9           92.2           11.644
+CUSUM-TTT               0.725        72.5%    77.8%      11.7              0.234          55.4           115.7          11.318
+Page-Hinkley-TTT        0.709        70.9%    83.3%      18.1              0.362          57.4           50.0           13.021
+AdEx-TTT                0.696        69.6%    77.8%      30.0              0.600          57.6           26.4           14.189
+Bayes-TTT               0.700        70.0%    19.4%      108.7             2.174          58.6           150.0          13.711
+AdEx+Bayes-TTT          0.714        71.4%    77.8%      33.7              0.674          53.2           26.4           12.844
+
+Reacher Easy에서는 Threshold-TTT가 가장 높은 performance를 보였다. AdEx+Bayes-TTT는 Threshold/CUSUM보다 낮은 성능이지만 구간당 update 수를 26.4회로 줄이면서 Frozen보다 높은 performance와 success를 유지하였다.
+
+8.8.4 Reacher Hard
+
+Controller              Performance  Success  Detection  Recognition step  Recognition s  Recovery step  Updates/shift  Adapted SPE
+Frozen                  0.586        58.6%    -          -                 -              72.2           0.0            17.032
+Always-TTT              0.638        63.8%    -          -                 -              63.9           150.0          13.937
+Threshold-TTT           0.645        64.5%    52.8%      10.4              0.208          64.2           92.2           11.644
+CUSUM-TTT               0.653        65.3%    77.8%      11.7              0.234          62.5           115.7          11.318
+Page-Hinkley-TTT        0.604        60.4%    83.3%      18.1              0.362          65.8           50.0           13.021
+AdEx-TTT                0.598        59.8%    77.8%      30.0              0.600          69.8           26.4           14.189
+Bayes-TTT               0.634        63.4%    19.4%      108.7             2.174          66.8           150.0          13.711
+AdEx+Bayes-TTT          0.647        64.7%    77.8%      33.7              0.674          63.2           26.4           12.844
+
+Reacher Hard에서는 CUSUM-TTT가 performance 0.653으로 가장 높았다. AdEx+Bayes-TTT는 0.647로 비슷한 성능을 유지하면서 CUSUM의 약 23%에 해당하는 26.4회의 update만 사용하였다.
+
+
+8.9 Four-task 결과의 종합 해석
+
+현재 결과는 AdEx 또는 AdEx+Bayes가 모든 task에서 최고 성능이라고 주장하지 않는다.
+
+- CartPole: Threshold-TTT가 성능 및 recovery에서 우수했고 AdEx 계열은 더 적은 update로 더 빠른 detector event를 만들었다.
+- PointMass: AdEx-TTT가 높은 success와 100% detection을 보였지만 AdEx+Bayes 결합은 Bayes slow path의 영향으로 성능이 낮아졌다.
+- Reacher: AdEx+Bayes는 Threshold/CUSUM보다 update 수가 크게 적었으며 Reacher Hard에서는 최고 성능과 거의 비슷한 수준을 유지했다.
+- Bayes-only는 대부분 변화 인식이 늦고 매 step update에 가까워 현재 파라미터 설정만으로는 효율적인 detector가 아니었다.
+
+따라서 현재 가장 안전한 결론은 다음과 같다.
+
+AdEx fast gate는 transition 변화 시 online adaptation을 sparse하게 활성화하여 update-performance trade-off를 제공한다. Bayesian slow arbitration은 이론적으로 장기 신뢰도 추정에 적합하지만, 현재 설정에서는 task별 calibration이 더 필요하며 결합이 항상 AdEx-only보다 우수하지는 않다.
+
+
+8.10 생성된 결과 파일과 영상
+
+Four-task 결과:
+
+- results_dmc_four_task/SUMMARY.md
+- results_dmc_four_task/four_task_tables.csv
+- results_dmc_four_task/episode_segment_metrics.csv
+- results_dmc_four_task/runtime.csv
+- results_dmc_four_task/figures/four_task_adaptation.png
+
+영상:
+
+- results_dmc_four_task/four_task_policy_rollout.gif
+  실제 MuJoCo 환경 네 개를 2x2 panel로 렌더링하고 AdEx+Bayes-TTT 정책을 실행한 GIF이다. 현재 regime, reward, recovery weight 및 cumulative update 수를 함께 표시한다.
+
+- results_dmc_four_task/four_task_result.gif
+  task별 reward, detector 및 adaptation 통계를 보여주는 dashboard 형식의 GIF이다.
+
+실행 및 렌더링 코드:
+
+- run_dmc_four_task.py
+- render_dmc_four_task_rollout.py
+- render_dmc_four_task_video.py
+- src/neuron_adaptation/dmc_four_task.py
+
+
+8.11 Baseline의 현재 한계와 다음 후보
+
+현재 비교군의 CUSUM과 Page-Hinkley는 1950년대의 고전적 sequential change detector다. Threshold-TTT와 Always-TTT는 독립된 최신 RL 알고리즘이 아니라 adaptation scheduling을 비교하기 위한 control/ablation이다. Bayesian arbitration은 2014년 논문의 방식이며 AdEx 자체는 2005년에 제안된 신경 모델이다.
+
+따라서 현재 실험은 고전 change detector 대비 AdEx gate의 latency-update-performance trade-off는 비교할 수 있지만, 최신 continual RL 또는 test-time RL보다 우수하다고 주장할 수는 없다.
+
+현재 구조에 가장 적합한 현대적 baseline 후보는 ReLCE(Residual Learning and Context Encoding for Adaptive Offline-to-Online RL, L4DC 2024)다.
+
+- fixed base policy 위에 residual policy를 둔다.
+- 최근 state-action history에서 latent context를 추정한다.
+- transition decoder가 다음 상태를 예측하도록 context encoder를 학습한다.
+- 변화하는 MuJoCo dynamics에서 평가되었다.
+- 현재의 frozen controller + residual adapter 구조와 직접 대응한다.
+
+두 번째 후보는 RMA(Rapid Motor Adaptation, RSS 2021) 방식의 history encoder다. RMA는 최근 state-action history에서 hidden dynamics context를 추론해 빠르게 정책을 조절하지만, domain randomization과 privileged dynamics를 사용하는 사전학습이 필요하므로 현재 코드 변경량이 더 크다.
+
+권장 최종 비교군은 다음과 같다.
+
+1. Frozen
+2. CUSUM-TTT
+3. ReLCE 또는 ReLCE-style context residual
+4. RMA-style history adaptation
+5. AdEx-TTT
+6. AdEx+Bayes-TTT
+
+공정한 비교를 위해 모든 online-gradient 방법의 update budget, replay/history 길이, train/test dynamics split을 맞추고, RMA처럼 online gradient가 없는 inference-only 방법은 inference latency와 사전 dynamics exposure를 별도로 보고해야 한다.
+
+
+8.12 현재 검증 상태
+
+- Four-task DMC benchmark를 12개 holdout seed 전체에서 실행하였다.
+- 실제 MuJoCo rollout GIF 생성을 완료하고 프레임을 확인하였다.
+- source compile 검사를 통과하였다.
+- MuJoCo가 필요하지 않은 core test 15개를 통과하였다.
+- git diff --check를 통과하였다.
+- DMC 실행은 dm-control과 MuJoCo가 설치된 csn conda environment에서 수행하였다.
+
+현재 단계는 개념 및 구조 검증 단계다. 다음 단계에서는 ReLCE/RMA-style baseline을 추가하고, train dynamics와 holdout transition 범위를 명확히 분리하며, 단순 평균뿐 아니라 seed별 paired bootstrap 또는 confidence interval을 추가해야 한다.

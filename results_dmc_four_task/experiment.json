@@ -1,0 +1,108 @@
+{
+  "config": {
+    "horizon_steps": 750,
+    "switch_steps": [
+      150,
+      300,
+      450,
+      600
+    ],
+    "episodes": 12,
+    "evaluation_seed": 14100,
+    "success_reward": 0.8,
+    "recovery_window_steps": 15,
+    "threshold_surprise": 2.0,
+    "replay_size": 48,
+    "spike_updates": 8,
+    "recovery_duration_steps": 12
+  },
+  "tasks": [
+    {
+      "key": "cartpole_balance",
+      "domain": "cartpole",
+      "task": "balance",
+      "state_scale": [
+        1,
+        3.2,
+        2,
+        8
+      ],
+      "error_scale": [
+        0.0002,
+        0.0002,
+        0.008,
+        0.015
+      ]
+    },
+    {
+      "key": "point_mass_easy",
+      "domain": "point_mass",
+      "task": "easy",
+      "state_scale": [
+        0.3,
+        0.3,
+        1,
+        1
+      ],
+      "error_scale": [
+        4e-05,
+        4e-05,
+        0.0015,
+        0.0015
+      ]
+    },
+    {
+      "key": "reacher_easy",
+      "domain": "reacher",
+      "task": "easy",
+      "state_scale": [
+        3.2,
+        3.2,
+        5,
+        5
+      ],
+      "error_scale": [
+        0.0005,
+        0.0005,
+        0.02,
+        0.02
+      ]
+    },
+    {
+      "key": "reacher_hard",
+      "domain": "reacher",
+      "task": "hard",
+      "state_scale": [
+        3.2,
+        3.2,
+        5,
+        5
+      ],
+      "error_scale": [
+        0.0005,
+        0.0005,
+        0.02,
+        0.02
+      ]
+    }
+  ],
+  "controllers": [
+    "Frozen",
+    "Always-TTT",
+    "Threshold-TTT",
+    "CUSUM-TTT",
+    "Page-Hinkley-TTT",
+    "AdEx-TTT",
+    "Bayes-TTT",
+    "AdEx+Bayes-TTT"
+  ],
+  "regimes": [
+    "nominal",
+    "mass_damping",
+    "gain_loss",
+    "reverse_delay",
+    "nominal_return"
+  ],
+  "expert_free": true,
+  "causal_updates": true
+}

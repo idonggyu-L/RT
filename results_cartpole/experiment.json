@@ -1,0 +1,98 @@
+{
+  "config": {
+    "dt_s": 0.02,
+    "gravity": 9.8,
+    "force_magnitude_n": 10.0,
+    "horizon_steps": 800,
+    "switch_steps": [
+      200,
+      400,
+      600
+    ],
+    "episodes": 64,
+    "random_seed": 2026,
+    "hmm_stay_probability": 0.995,
+    "posterior_detection_threshold": 0.8,
+    "posterior_detection_hold_steps": 3,
+    "transition_noise_scale": [
+      0.001,
+      0.012,
+      0.001,
+      0.02
+    ],
+    "adex_tau_v_steps": 1.2,
+    "adex_tau_w_steps": 60.0,
+    "adex_drive": 1.0,
+    "adex_subthreshold_coupling": 0.0,
+    "adex_spike_increment": 8.0,
+    "adex_threshold": 0.6,
+    "adex_delta": 0.25,
+    "adex_reset": 0.0,
+    "adex_event_stay_probability": 0.9,
+    "adex_event_duration_steps": 4,
+    "external_force_std_n": 0.35,
+    "switch_impulse_n": 3.0,
+    "angle_failure_deg": 12.0,
+    "position_failure_m": 2.4,
+    "recovery_angle_deg": 0.5,
+    "recovery_hold_steps": 15,
+    "evaluation_window_steps": 100
+  },
+  "regimes": [
+    {
+      "name": "nominal",
+      "cart_mass": 1.0,
+      "pole_mass": 0.1,
+      "half_length": 0.5,
+      "actuator_gain": 1.0
+    },
+    {
+      "name": "long_heavy",
+      "cart_mass": 1.8,
+      "pole_mass": 0.22,
+      "half_length": 0.9,
+      "actuator_gain": 0.65
+    },
+    {
+      "name": "short_light",
+      "cart_mass": 0.6,
+      "pole_mass": 0.06,
+      "half_length": 0.24,
+      "actuator_gain": 1.0
+    },
+    {
+      "name": "reversed_actuator",
+      "cart_mass": 1.0,
+      "pole_mass": 0.1,
+      "half_length": 0.5,
+      "actuator_gain": -0.8
+    }
+  ],
+  "lqr_gains": {
+    "nominal": [
+      -1.0234502043906437,
+      -1.6570557937030108,
+      -13.240429881511137,
+      -3.2943572961202285
+    ],
+    "long_heavy": [
+      -1.4633972920391043,
+      -2.573329937600957,
+      -23.831736218185654,
+      -7.638634822546451
+    ],
+    "short_light": [
+      -0.4595633345374798,
+      -0.7225177266437446,
+      -5.76895372697262,
+      -1.1439533468862315
+    ],
+    "reversed_actuator": [
+      1.1154358972078184,
+      1.8125429680865732,
+      14.707892990917122,
+      3.6573350666295363
+    ]
+  },
+  "causal_filtering": true
+}

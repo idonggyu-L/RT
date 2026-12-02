@@ -11,4 +11,4 @@ dependencies:
       - ipykernel
       - brian2==2.5.4
       - pypdf
-
+      - dm-control==1.0.50
